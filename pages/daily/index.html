@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>今日作品</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <header class="hero">
+        <div>
+          <p class="eyebrow">REDFOX CONTENT DESK</p>
+          <h1>今日作品</h1>
+          <p id="summary" class="subtitle">正在读取今日数据...</p>
+        </div>
+        <button id="reload" class="secondary">刷新页面</button>
+      </header>
+
+      <section class="toolbar">
+        <div id="platforms" class="platforms"></div>
+        <label class="search">
+          <span>筛选</span>
+          <input id="query" type="search" placeholder="标题、作者或关键词" />
+        </label>
+      </section>
+
+      <section id="notice" class="notice hidden"></section>
+      <section id="empty" class="empty hidden">
+        <strong>今天还没有拉取数据</strong>
+        <span>选择一个已配置平台，点击“立即拉取”。</span>
+      </section>
+      <section id="list" class="list"></section>
+    </main>
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,121 @@
+{
+  "api_key": {
+    "description": "RedFox API Key",
+    "type": "string",
+    "hint": "在 redfox.hk 控制台创建，插件只会通过 REDFOX_API_KEY 请求头发送。",
+    "obvious_hint": true,
+    "default": ""
+  },
+  "target_umo": {
+    "description": "QQ 推送目标 UMO",
+    "type": "string",
+    "hint": "可留空，然后在目标 QQ 群或私聊发送 /redfox_bind 自动绑定当前会话。",
+    "default": ""
+  },
+  "request_timeout_seconds": {
+    "description": "API 请求超时（秒）",
+    "type": "int",
+    "default": 30
+  },
+  "history_limit": {
+    "description": "每个平台最多保留的已发送记录数",
+    "type": "int",
+    "default": 5000
+  },
+  "include_cover": {
+    "description": "作品媒体解析失败时发送封面",
+    "type": "bool",
+    "default": true
+  },
+  "max_download_mb": {
+    "description": "单个媒体文件最大下载体积（MB）",
+    "type": "int",
+    "hint": "超过限制的文件会跳过，避免占满磁盘或超过 QQ 上传限制。",
+    "default": 100
+  },
+  "max_images_per_work": {
+    "description": "单个图文作品最多发送图片数",
+    "type": "int",
+    "default": 9
+  },
+  "douyin": {
+    "description": "抖音",
+    "type": "object",
+    "items": {
+      "enabled": {"description": "启用", "type": "bool", "default": false},
+      "keyword": {"description": "搜索关键词", "type": "string", "default": ""},
+      "schedule_mode": {"description": "调度方式", "type": "string", "options": ["random_interval", "fixed_times"], "default": "random_interval"},
+      "fixed_times": {"description": "每天定时点", "type": "string", "hint": "英文逗号分隔，例如 09:30,14:00,20:15", "default": "09:00"},
+      "active_start": {"description": "随机推送开始时间", "type": "string", "default": "08:00"},
+      "active_end": {"description": "随机推送结束时间", "type": "string", "default": "22:00"},
+      "min_interval_minutes": {"description": "最小随机间隔（分钟）", "type": "int", "default": 60},
+      "max_interval_minutes": {"description": "最大随机间隔（分钟）", "type": "int", "default": 180},
+      "offset": {"description": "搜索偏移量", "type": "int", "default": 0},
+      "sort_type": {"description": "排序参数", "type": "string", "default": "default"}
+    }
+  },
+  "xiaohongshu": {
+    "description": "小红书",
+    "type": "object",
+    "items": {
+      "enabled": {"description": "启用", "type": "bool", "default": false},
+      "keyword": {"description": "搜索关键词", "type": "string", "default": ""},
+      "schedule_mode": {"description": "调度方式", "type": "string", "options": ["random_interval", "fixed_times"], "default": "random_interval"},
+      "fixed_times": {"description": "每天定时点", "type": "string", "default": "09:10"},
+      "active_start": {"description": "随机推送开始时间", "type": "string", "default": "08:00"},
+      "active_end": {"description": "随机推送结束时间", "type": "string", "default": "22:00"},
+      "min_interval_minutes": {"description": "最小随机间隔（分钟）", "type": "int", "default": 60},
+      "max_interval_minutes": {"description": "最大随机间隔（分钟）", "type": "int", "default": 180},
+      "offset": {"description": "搜索偏移量", "type": "int", "default": 0},
+      "sort_type": {"description": "排序参数", "type": "string", "default": "default"}
+    }
+  },
+  "gongzhonghao": {
+    "description": "微信公众号",
+    "type": "object",
+    "items": {
+      "enabled": {"description": "启用", "type": "bool", "default": false},
+      "keyword": {"description": "搜索关键词", "type": "string", "default": ""},
+      "schedule_mode": {"description": "调度方式", "type": "string", "options": ["random_interval", "fixed_times"], "default": "random_interval"},
+      "fixed_times": {"description": "每天定时点", "type": "string", "default": "09:20"},
+      "active_start": {"description": "随机推送开始时间", "type": "string", "default": "08:00"},
+      "active_end": {"description": "随机推送结束时间", "type": "string", "default": "22:00"},
+      "min_interval_minutes": {"description": "最小随机间隔（分钟）", "type": "int", "default": 60},
+      "max_interval_minutes": {"description": "最大随机间隔（分钟）", "type": "int", "default": 180},
+      "offset": {"description": "搜索偏移量（每页增加20）", "type": "int", "default": 0},
+      "sort_type": {"description": "排序：_0相关、_2最新、_4最热", "type": "string", "options": ["_0", "_2", "_4"], "default": "_0"}
+    }
+  },
+  "bilibili": {
+    "description": "哔哩哔哩",
+    "type": "object",
+    "items": {
+      "enabled": {"description": "启用", "type": "bool", "default": false},
+      "keyword": {"description": "搜索关键词", "type": "string", "default": ""},
+      "schedule_mode": {"description": "调度方式", "type": "string", "options": ["random_interval", "fixed_times"], "default": "random_interval"},
+      "fixed_times": {"description": "每天定时点", "type": "string", "default": "09:30"},
+      "active_start": {"description": "随机推送开始时间", "type": "string", "default": "08:00"},
+      "active_end": {"description": "随机推送结束时间", "type": "string", "default": "22:00"},
+      "min_interval_minutes": {"description": "最小随机间隔（分钟）", "type": "int", "default": 60},
+      "max_interval_minutes": {"description": "最大随机间隔（分钟）", "type": "int", "default": 180},
+      "page": {"description": "搜索页码", "type": "int", "default": 1},
+      "page_size": {"description": "每页数量（最大50）", "type": "int", "default": 20},
+      "order": {"description": "排序方式", "type": "string", "options": ["time", "play", "like", "comment", "favorite"], "default": "time"}
+    }
+  },
+  "jinritoutiao": {
+    "description": "今日头条",
+    "type": "object",
+    "items": {
+      "enabled": {"description": "启用", "type": "bool", "default": false},
+      "keyword": {"description": "搜索关键词", "type": "string", "default": ""},
+      "schedule_mode": {"description": "调度方式", "type": "string", "options": ["random_interval", "fixed_times"], "default": "random_interval"},
+      "fixed_times": {"description": "每天定时点", "type": "string", "default": "09:40"},
+      "active_start": {"description": "随机推送开始时间", "type": "string", "default": "08:00"},
+      "active_end": {"description": "随机推送结束时间", "type": "string", "default": "22:00"},
+      "min_interval_minutes": {"description": "最小随机间隔（分钟）", "type": "int", "default": 60},
+      "max_interval_minutes": {"description": "最大随机间隔（分钟）", "type": "int", "default": 180},
+      "offset": {"description": "翻页偏移量（每页增加1）", "type": "int", "default": 0}
+    }
+  }
+}
