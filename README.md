@@ -2,6 +2,8 @@
 
 通过 RedFoxHub API 按关键词搜索作品，按点赞量从高到低选出第一条未发送作品，下载作品媒体后主动推送到 QQ。
 
+[![Test](https://github.com/BobiCola/astrbot_plugin_redfox_push/actions/workflows/test.yml/badge.svg)](https://github.com/BobiCola/astrbot_plugin_redfox_push/actions/workflows/test.yml)
+
 ## 功能
 
 - 五个平台分别配置关键词、排序、分页和启用状态。

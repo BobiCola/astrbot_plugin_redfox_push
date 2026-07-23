@@ -3,5 +3,4 @@ display_name: RedFox 多平台热榜推送
 desc: 按关键词搜索抖音、小红书、公众号、哔哩哔哩和今日头条作品，去重后将高赞内容定时推送到 QQ。
 version: 1.0.0
 author: mu
-repo: ""
-
+repo: https://github.com/BobiCola/astrbot_plugin_redfox_push
