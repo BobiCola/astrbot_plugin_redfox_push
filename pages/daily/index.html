@@ -19,10 +19,20 @@
 
       <section class="toolbar">
         <div id="platforms" class="platforms"></div>
-        <label class="search">
-          <span>筛选</span>
-          <input id="query" type="search" placeholder="标题、作者或关键词" />
-        </label>
+        <div class="controls">
+          <label class="search">
+            <span>排序</span>
+            <select id="sort">
+              <option value="likes_desc">点赞最高</option>
+              <option value="date_desc">发布时间最新</option>
+              <option value="date_asc">发布时间最早</option>
+            </select>
+          </label>
+          <label class="search">
+            <span>筛选</span>
+            <input id="query" type="search" placeholder="标题、作者或关键词" />
+          </label>
+        </div>
       </section>
 
       <section id="notice" class="notice hidden"></section>

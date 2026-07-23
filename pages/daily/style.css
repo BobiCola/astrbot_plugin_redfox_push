@@ -93,7 +93,8 @@ button:disabled { cursor: wait; opacity: 0.5; transform: none; }
 .secondary { border: 1px solid var(--line); background: var(--card); color: var(--text); }
 
 .search { display: grid; gap: 6px; color: var(--muted); font-size: 12px; }
-.search input {
+.controls { display: flex; align-items: flex-end; gap: 10px; }
+.search input, .search select {
   width: min(280px, 36vw);
   border: 1px solid var(--line);
   border-radius: 12px;
@@ -102,7 +103,8 @@ button:disabled { cursor: wait; opacity: 0.5; transform: none; }
   color: var(--text);
   outline: none;
 }
-.search input:focus { border-color: var(--accent); }
+.search select { width: 150px; }
+.search input:focus, .search select:focus { border-color: var(--accent); }
 
 .list { display: grid; gap: 12px; }
 .card {
@@ -158,7 +160,8 @@ button:disabled { cursor: wait; opacity: 0.5; transform: none; }
 @media (max-width: 760px) {
   .shell { width: min(100% - 20px, 1180px); padding-top: 24px; }
   .hero, .toolbar { align-items: stretch; flex-direction: column; }
-  .search input { width: 100%; }
+  .controls { align-items: stretch; flex-direction: column; }
+  .search input, .search select { width: 100%; }
   .card { grid-template-columns: 72px minmax(0, 1fr); gap: 12px; }
   .cover { width: 72px; height: 72px; }
   .actions { grid-column: 1 / -1; grid-template-columns: 1fr auto; align-items: center; justify-items: stretch; }

@@ -15,7 +15,7 @@ from astrbot.api.web import error_response, json_response, request
 from astrbot.core.utils.astrbot_path import get_astrbot_data_path
 
 from .local_downloader import LocalDownloadError, YtDlpDownloader
-from .redfox import PLATFORMS, RedFoxClient, Work
+from .redfox import PLATFORMS, RedFoxClient, Work, is_published_today
 from .scheduling import next_run
 
 PLUGIN_NAME = "astrbot_plugin_redfox_push"
@@ -175,7 +175,13 @@ class RedFoxPushPlugin(Star):
 
     async def _select_unsent(self, platform: str, works: list[Work]) -> Work | None:
         sent = set(await self._history(platform))
-        return next((work for work in works if work.work_id not in sent), None)
+        now = datetime.now().astimezone()
+        candidates = (
+            work
+            for work in works
+            if is_published_today(work, now) and work.work_id not in sent
+        )
+        return next(candidates, None)
 
     def _target_umo(self) -> str:
         return str(self.config.get("target_umo", "")).strip()
@@ -344,7 +350,7 @@ class RedFoxPushPlugin(Star):
             selected = await self._select_unsent(platform, works)
             if selected is None:
                 logger.info(
-                    "[RedFox推送] %s 本次返回 %d 条，但没有未发送作品",
+                    "[RedFox推送] %s 本次返回 %d 条，但没有当天发布且未发送的作品",
                     PLATFORMS[platform]["label"],
                     len(works),
                 )

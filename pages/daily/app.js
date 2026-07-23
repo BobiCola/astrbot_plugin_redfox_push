@@ -5,6 +5,7 @@ const state = {
   data: null,
   platform: "all",
   query: "",
+  sort: "likes_desc",
   busy: "",
 };
 
@@ -23,15 +24,34 @@ function showNotice(message = "") {
   notice.classList.toggle("hidden", !message);
 }
 
+function publishTimestamp(value) {
+  if (!value) return 0;
+  if (/^\d{10,13}$/.test(String(value))) {
+    const numeric = Number(value);
+    return String(value).length === 13 ? numeric : numeric * 1000;
+  }
+  const parsed = Date.parse(String(value).replace(" ", "T"));
+  return Number.isNaN(parsed) ? 0 : parsed;
+}
+
 function filteredItems() {
   const query = state.query.trim().toLowerCase();
-  return (state.data?.items ?? []).filter((item) => {
-    if (state.platform !== "all" && item.platform !== state.platform) return false;
-    if (!query) return true;
-    return [item.title, item.author, item.description, item.platform_label]
-      .join(" ")
-      .toLowerCase()
-      .includes(query);
+  const items = (state.data?.items ?? []).filter((item) => {
+      if (state.platform !== "all" && item.platform !== state.platform) return false;
+      if (!query) return true;
+      return [item.title, item.author, item.description, item.platform_label]
+        .join(" ")
+        .toLowerCase()
+        .includes(query);
+    });
+  return items.sort((left, right) => {
+    if (state.sort === "date_desc") {
+      return publishTimestamp(right.publish_time) - publishTimestamp(left.publish_time);
+    }
+    if (state.sort === "date_asc") {
+      return publishTimestamp(left.publish_time) - publishTimestamp(right.publish_time);
+    }
+    return Number(right.like_count || 0) - Number(left.like_count || 0);
   });
 }
 
@@ -155,6 +175,10 @@ document.addEventListener("click", async (event) => {
 
 $("#query").addEventListener("input", (event) => {
   state.query = event.target.value;
+  renderList();
+});
+$("#sort").addEventListener("change", (event) => {
+  state.sort = event.target.value;
   renderList();
 });
 $("#reload").addEventListener("click", load);

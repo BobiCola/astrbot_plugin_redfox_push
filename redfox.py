@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
@@ -124,6 +125,40 @@ def _nested(payload: Any, path: tuple[str, ...]) -> Any:
             return []
         value = value.get(key)
     return value
+
+
+def parse_publish_datetime(value: Any, now: datetime | None = None) -> datetime | None:
+    text = str(value or "").strip()
+    if not text:
+        return None
+    now = now or datetime.now().astimezone()
+    try:
+        timestamp = float(text)
+        if timestamp > 10_000_000_000:
+            timestamp /= 1000
+        return datetime.fromtimestamp(timestamp, tz=now.tzinfo)
+    except (OverflowError, OSError, ValueError):
+        pass
+    normalized = text.replace("Z", "+00:00")
+    try:
+        parsed = datetime.fromisoformat(normalized)
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=now.tzinfo)
+        return parsed.astimezone(now.tzinfo)
+    except ValueError:
+        pass
+    for pattern in ("%Y/%m/%d %H:%M:%S", "%Y/%m/%d", "%Y年%m月%d日 %H:%M"):
+        try:
+            return datetime.strptime(text, pattern).replace(tzinfo=now.tzinfo)
+        except ValueError:
+            continue
+    return None
+
+
+def is_published_today(work: Work, now: datetime | None = None) -> bool:
+    now = now or datetime.now().astimezone()
+    published = parse_publish_datetime(work.publish_time, now)
+    return published is not None and published.date() == now.date()
 
 
 def build_request(platform: str, config: dict[str, Any]) -> dict[str, Any]:

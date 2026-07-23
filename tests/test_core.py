@@ -10,7 +10,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 if "aiohttp" not in sys.modules:
     sys.modules["aiohttp"] = types.ModuleType("aiohttp")
 
-from redfox import build_request, normalize_works
+from redfox import (
+    Work,
+    build_request,
+    is_published_today,
+    normalize_works,
+    parse_publish_datetime,
+)
 from scheduling import next_fixed_time, next_random_time
 
 
@@ -47,6 +53,24 @@ class RedFoxCoreTests(unittest.TestCase):
         self.assertEqual(24, result.day)
         self.assertGreaterEqual(result.hour, 8)
         self.assertLessEqual(result.hour, 22)
+
+    def test_publish_time_supports_epoch_seconds(self):
+        now = datetime.now().astimezone().replace(
+            year=2026, month=7, day=23, hour=12, minute=0, second=0, microsecond=0
+        )
+        timestamp = int(now.timestamp())
+        parsed = parse_publish_datetime(str(timestamp), now)
+        self.assertIsNotNone(parsed)
+        self.assertEqual(now.date(), parsed.date())
+
+    def test_only_today_work_is_eligible(self):
+        now = datetime.now().astimezone().replace(
+            year=2026, month=7, day=23, hour=12, minute=0, second=0, microsecond=0
+        )
+        today = Work("douyin", "1", "today", "", "", "", "", "2026-07-23 08:00:00", 10)
+        old = Work("douyin", "2", "old", "", "", "", "", "2026-07-22 23:59:59", 999)
+        self.assertTrue(is_published_today(today, now))
+        self.assertFalse(is_published_today(old, now))
 
 
 if __name__ == "__main__":
