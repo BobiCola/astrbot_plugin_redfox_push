@@ -11,6 +11,7 @@
 - API 返回结果按点赞量降序选取，已发送作品自动跳过。
 - 当日拉取结果集中展示，可在 AstrBot WebUI 中手动选择推送。
 - 视频和图集下载到本地后发送到 QQ，消息中不附带作品链接。
+- 下载顺序为本地 `yt-dlp` → RedFox 下载器 → 搜索结果封面。
 - 媒体缓存按日期保存，次日自动删除旧缓存。
 
 ## 支持平台
@@ -71,13 +72,15 @@ AstrBot/data/plugins/astrbot_plugin_redfox_push/
 
 ## 媒体下载与缓存
 
-- 推送前调用 RedFoxHub“短视频下载器”解析作品地址。
+- 推送前优先使用本机 `yt-dlp` 下载作品。
+- `yt-dlp` 失败后调用 RedFoxHub“短视频下载器”解析作品地址。
 - 视频下载为本地文件后发送；图文作品下载图片列表后发送。
 - QQ 消息正文不包含原作品链接。
-- 媒体解析失败时可降级为下载并发送封面，不会发送外链图片。
+- 本地和 RedFox 都失败时，降级为下载并发送搜索结果封面，不会发送外链图片。
 - 缓存位于 `data/plugin_data/astrbot_plugin_redfox_push/cache/日期/`。
 - 插件启动及每次下载前会删除非当天日期的缓存目录。
 - 可配置单文件体积上限和单作品最多发送图片数量。
+- 部分平台可能要求登录态，可在配置中填写 Netscape 格式的 `cookies.txt` 路径。
 
 ## 注意
 
@@ -90,7 +93,7 @@ AstrBot/data/plugins/astrbot_plugin_redfox_push/
 
 ```bash
 python -m unittest discover -s tests -v
-python -m py_compile main.py redfox.py scheduling.py
+python -m py_compile main.py redfox.py scheduling.py local_downloader.py
 python -m json.tool _conf_schema.json
 ```
 

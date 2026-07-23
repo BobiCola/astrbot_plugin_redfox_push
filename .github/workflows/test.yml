@@ -16,6 +16,5 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
       - run: python -m unittest discover -s tests -v
-      - run: python -m py_compile main.py redfox.py scheduling.py
+      - run: python -m py_compile main.py redfox.py scheduling.py local_downloader.py
       - run: python -m json.tool _conf_schema.json
-

@@ -14,6 +14,7 @@ from astrbot.api.star import Context, Star
 from astrbot.api.web import error_response, json_response, request
 from astrbot.core.utils.astrbot_path import get_astrbot_data_path
 
+from .local_downloader import LocalDownloadError, YtDlpDownloader
 from .redfox import PLATFORMS, RedFoxClient, Work
 from .scheduling import next_run
 
@@ -215,15 +216,47 @@ class RedFoxPushPlugin(Star):
         await self._cleanup_old_cache()
         if not work.url.startswith(("http://", "https://")):
             return [], False
-        media = await self.client.parse_media(work.url)
         directory = self._cache_root / self._today() / work.platform / self._safe_stem(
             work.work_id
         )
         max_bytes = max(1, int(self.config.get("max_download_mb", 100))) * 1024 * 1024
+
+        if self.config.get("local_download_enabled", True):
+            local_downloader = YtDlpDownloader(
+                format_selector=str(
+                    self.config.get("ytdlp_format", "best[ext=mp4]/best")
+                ),
+                cookies_file=str(self.config.get("ytdlp_cookies_file", "")),
+                proxy=str(self.config.get("ytdlp_proxy", "")),
+            )
+            try:
+                paths, is_video = await local_downloader.download(
+                    work.url, directory, max_bytes
+                )
+                logger.info(
+                    "[RedFox推送] 本地 yt-dlp 下载成功 %s/%s",
+                    work.platform,
+                    work.work_id,
+                )
+                return paths, is_video
+            except LocalDownloadError as exc:
+                logger.warning(
+                    "[RedFox推送] 本地 yt-dlp 下载失败 %s/%s: %s，改用 RedFox",
+                    work.platform,
+                    work.work_id,
+                    exc,
+                )
+
+        media = await self.client.parse_media(work.url)
         paths: list[Path] = []
         if media.video_url:
             path = await self.client.download(
                 media.video_url, directory, "video", max_bytes
+            )
+            logger.info(
+                "[RedFox推送] RedFox 视频解析下载成功 %s/%s",
+                work.platform,
+                work.work_id,
             )
             return [path], True
         image_limit = max(1, int(self.config.get("max_images_per_work", 9)))
@@ -241,6 +274,13 @@ class RedFoxPushPlugin(Star):
                     work.work_id,
                     index,
                 )
+        if paths:
+            logger.info(
+                "[RedFox推送] RedFox 图集解析下载成功 %s/%s，共 %d 张",
+                work.platform,
+                work.work_id,
+                len(paths),
+            )
         return paths, False
 
     async def _message_chain(self, work: Work) -> MessageChain:

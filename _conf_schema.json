@@ -38,6 +38,30 @@
     "type": "int",
     "default": 9
   },
+  "local_download_enabled": {
+    "description": "优先使用本地 yt-dlp 下载",
+    "type": "bool",
+    "hint": "失败后会自动改用 RedFox 下载器。",
+    "default": true
+  },
+  "ytdlp_cookies_file": {
+    "description": "yt-dlp Cookies 文件路径",
+    "type": "string",
+    "hint": "可选，填写 Netscape 格式 cookies.txt 的绝对路径；部分平台需要登录态。",
+    "default": ""
+  },
+  "ytdlp_proxy": {
+    "description": "yt-dlp 下载代理",
+    "type": "string",
+    "hint": "可选，例如 http://127.0.0.1:7890。",
+    "default": ""
+  },
+  "ytdlp_format": {
+    "description": "yt-dlp 视频格式选择",
+    "type": "string",
+    "hint": "默认优先单文件 MP4，避免依赖 ffmpeg 合并音视频。",
+    "default": "best[ext=mp4]/best"
+  },
   "douyin": {
     "description": "抖音",
     "type": "object",
