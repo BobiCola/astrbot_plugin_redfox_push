@@ -141,10 +141,17 @@ button:disabled { cursor: wait; opacity: 0.5; transform: none; }
   -webkit-line-clamp: 2;
 }
 .actions { display: grid; justify-items: end; gap: 8px; }
+.action-buttons { display: flex; gap: 7px; }
 .likes { font-size: 20px; font-weight: 800; }
 .sent { color: var(--green); font-size: 12px; font-weight: 700; }
 .push { min-width: 82px; background: var(--accent); color: #fff; }
 .push:hover { background: var(--accent-dark); }
+.copy-link {
+  min-width: 82px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--text);
+}
 
 .notice, .empty {
   margin: 18px 0;

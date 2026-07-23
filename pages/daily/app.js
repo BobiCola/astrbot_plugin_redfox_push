@@ -24,6 +24,26 @@ function showNotice(message = "") {
   notice.classList.toggle("hidden", !message);
 }
 
+async function copyText(value) {
+  if (navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(value);
+      return;
+    } catch {
+      // Restricted plugin iframes may deny Clipboard API access.
+    }
+  }
+  const textarea = document.createElement("textarea");
+  textarea.value = value;
+  textarea.style.position = "fixed";
+  textarea.style.opacity = "0";
+  document.body.appendChild(textarea);
+  textarea.select();
+  const copied = document.execCommand("copy");
+  textarea.remove();
+  if (!copied) throw new Error("浏览器拒绝访问剪贴板");
+}
+
 function publishTimestamp(value) {
   if (!value) return 0;
   if (/^\d{10,13}$/.test(String(value))) {
@@ -101,7 +121,10 @@ function renderList() {
           <div class="actions">
             <span class="likes">♥ ${Number(item.like_count || 0).toLocaleString()}</span>
             ${item.sent ? '<span class="sent">已推送</span>' : ""}
-            <button class="push" data-platform="${escapeHtml(item.platform)}" data-work-id="${escapeHtml(item.work_id)}" ${state.busy ? "disabled" : ""}>${item.sent ? "再次推送" : "推送"}</button>
+            <div class="action-buttons">
+              <button class="copy-link" data-copy-url="${escapeHtml(item.url || "")}" ${!item.url || state.busy ? "disabled" : ""}>复制链接</button>
+              <button class="push" data-platform="${escapeHtml(item.platform)}" data-work-id="${escapeHtml(item.work_id)}" ${state.busy ? "disabled" : ""}>${item.sent ? "再次推送" : "推送"}</button>
+            </div>
           </div>
         </article>`;
     })
@@ -148,6 +171,19 @@ document.addEventListener("click", async (event) => {
     } finally {
       state.busy = "";
       render();
+    }
+    return;
+  }
+
+  const copy = event.target.closest("[data-copy-url]");
+  if (copy) {
+    const url = copy.dataset.copyUrl;
+    if (!url) return;
+    try {
+      await copyText(url);
+      showNotice("作品链接已复制。");
+    } catch (error) {
+      showNotice(error.message || "复制链接失败");
     }
     return;
   }
