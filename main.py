@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import asyncio
 from dataclasses import asdict
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 import shutil
 from typing import Any
@@ -32,7 +32,17 @@ class RedFoxPushPlugin(Star):
         self._tasks: dict[str, asyncio.Task] = {}
         self._stopping = False
         self._started = False
+        self._scheduler_state: dict[str, dict[str, Any]] = {
+            platform: {
+                "next_run": "",
+                "last_run": "",
+                "last_result": "尚未运行",
+                "last_error": "",
+            }
+            for platform in PLATFORMS
+        }
         self._run_locks = {platform: asyncio.Lock() for platform in PLATFORMS}
+        self._start_lock = asyncio.Lock()
         self._cache_lock = asyncio.Lock()
         self._cache_root = (
             Path(get_astrbot_data_path()) / "plugin_data" / PLUGIN_NAME / "cache"
@@ -55,34 +65,59 @@ class RedFoxPushPlugin(Star):
             ["POST"],
             "推送指定作品",
         )
+        try:
+            self._bootstrap_task: asyncio.Task | None = asyncio.create_task(
+                self._bootstrap(),
+                name="redfox-push-bootstrap",
+            )
+        except RuntimeError:
+            self._bootstrap_task = None
 
-    async def initialize(self) -> None:
+    async def _bootstrap(self) -> None:
         await self._cleanup_old_cache()
         await self._ensure_started()
 
+    @filter.on_astrbot_loaded()
+    async def on_astrbot_loaded(self):
+        """AstrBot 完成初始化后启动所有平台调度器。"""
+        await self._bootstrap()
+
     async def _ensure_started(self) -> None:
-        if self._started:
-            return
-        self._started = True
-        await self.client.start()
-        for platform in PLATFORMS:
-            platform_config = self._platform_config(platform)
-            if platform_config.get("enabled") and str(
-                platform_config.get("keyword", "")
-            ).strip():
-                self._tasks[platform] = asyncio.create_task(
-                    self._scheduler_loop(platform),
-                    name=f"redfox-push-{platform}",
-                )
+        async with self._start_lock:
+            if self._started:
+                return
+            await self.client.start()
+            self._started = True
+            for platform in PLATFORMS:
+                platform_config = self._platform_config(platform)
+                if platform_config.get("enabled") and str(
+                    platform_config.get("keyword", "")
+                ).strip():
+                    self._tasks[platform] = asyncio.create_task(
+                        self._scheduler_loop(platform),
+                        name=f"redfox-push-{platform}",
+                    )
 
     def _platform_config(self, platform: str) -> dict[str, Any]:
         value = self.config.get(platform, {})
         return value if isinstance(value, dict) else {}
 
     async def _scheduler_loop(self, platform: str) -> None:
+        first_run = True
         while not self._stopping:
             try:
-                run_at = next_run(datetime.now().astimezone(), self._platform_config(platform))
+                now = datetime.now().astimezone()
+                if first_run and self.config.get("run_on_startup", True):
+                    platform_index = list(PLATFORMS).index(platform)
+                    delay_seconds = max(
+                        1, int(self.config.get("startup_delay_seconds", 15))
+                    ) + platform_index * 10
+                    run_at = now + timedelta(seconds=delay_seconds)
+                else:
+                    run_at = next_run(now, self._platform_config(platform))
+                first_run = False
+                state = self._scheduler_state[platform]
+                state["next_run"] = run_at.isoformat(timespec="seconds")
                 delay = max(1.0, (run_at - datetime.now().astimezone()).total_seconds())
                 logger.info(
                     "[RedFox推送] %s 下次运行: %s",
@@ -90,11 +125,28 @@ class RedFoxPushPlugin(Star):
                     run_at.isoformat(timespec="seconds"),
                 )
                 await asyncio.sleep(delay)
-                await self._search_and_push(platform)
+                state["last_run"] = datetime.now().astimezone().isoformat(
+                    timespec="seconds"
+                )
+                state["last_error"] = ""
+                try:
+                    work = await self._search_and_push(platform)
+                    state["last_result"] = (
+                        f"已推送：{work.title}"
+                        if work
+                        else "没有当天发布且未发送的作品"
+                    )
+                except asyncio.CancelledError:
+                    raise
+                except Exception as exc:
+                    state["last_result"] = "运行失败"
+                    state["last_error"] = str(exc)
+                    logger.exception("[RedFox推送] %s 自动运行失败", platform)
             except asyncio.CancelledError:
                 raise
             except Exception:
                 logger.exception("[RedFox推送] %s 调度失败", platform)
+                self._scheduler_state[platform]["last_error"] = "调度器异常"
                 await asyncio.sleep(60)
 
     async def _history(self, platform: str) -> list[str]:
@@ -168,10 +220,31 @@ class RedFoxPushPlugin(Star):
                     "label": spec["label"],
                     "enabled": bool(self._platform_config(code).get("enabled")),
                     "keyword": str(self._platform_config(code).get("keyword", "")),
+                    "scheduler": dict(self._scheduler_state[code]),
                 }
                 for code, spec in PLATFORMS.items()
             ],
         }
+
+    async def _daily_works(self, platform: str) -> list[Work]:
+        works = []
+        for item in await self._daily_items():
+            if not isinstance(item, dict) or item.get("platform") != platform:
+                continue
+            works.append(
+                Work(
+                    platform=platform,
+                    work_id=str(item.get("work_id", "")),
+                    title=str(item.get("title", "")),
+                    description=str(item.get("description", "")),
+                    url=str(item.get("url", "")),
+                    cover_url=str(item.get("cover_url", "")),
+                    author=str(item.get("author", "")),
+                    publish_time=str(item.get("publish_time", "")),
+                    like_count=int(item.get("like_count", 0) or 0),
+                )
+            )
+        return sorted(works, key=lambda work: work.like_count, reverse=True)
 
     async def _select_unsent(self, platform: str, works: list[Work]) -> Work | None:
         sent = set(await self._history(platform))
@@ -347,7 +420,9 @@ class RedFoxPushPlugin(Star):
             self.client.api_key = api_key
             works = await self.client.search(platform, platform_config)
             await self._store_daily(works)
-            selected = await self._select_unsent(platform, works)
+            selected = await self._select_unsent(
+                platform, await self._daily_works(platform)
+            )
             if selected is None:
                 logger.info(
                     "[RedFox推送] %s 本次返回 %d 条，但没有当天发布且未发送的作品",
@@ -489,12 +564,16 @@ class RedFoxPushPlugin(Star):
             config = self._platform_config(platform)
             history = await self._history(platform)
             task = self._tasks.get(platform)
+            state = self._scheduler_state[platform]
             lines.append(
                 f"{spec['label']}："
                 f"{'启用' if config.get('enabled') else '停用'}，"
                 f"关键词={config.get('keyword') or '未设置'}，"
                 f"已发送={len(history)}，"
-                f"调度={'运行中' if task and not task.done() else '未运行'}"
+                f"调度={'运行中' if task and not task.done() else '未运行'}，"
+                f"下次={state['next_run'] or '无'}，"
+                f"上次={state['last_result']}"
+                + (f"，错误={state['last_error']}" if state["last_error"] else "")
             )
         yield event.plain_result("\n".join(lines))
 
@@ -509,10 +588,14 @@ class RedFoxPushPlugin(Star):
 
     async def terminate(self) -> None:
         self._stopping = True
+        if self._bootstrap_task and not self._bootstrap_task.done():
+            self._bootstrap_task.cancel()
         tasks = list(self._tasks.values())
         for task in tasks:
             task.cancel()
         if tasks:
             await asyncio.gather(*tasks, return_exceptions=True)
+        if self._bootstrap_task:
+            await asyncio.gather(self._bootstrap_task, return_exceptions=True)
         self._tasks.clear()
         await self.client.close()

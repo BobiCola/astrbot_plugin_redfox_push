@@ -17,6 +17,18 @@
     "type": "int",
     "default": 30
   },
+  "run_on_startup": {
+    "description": "插件启动后立即执行一次",
+    "type": "bool",
+    "hint": "启用后会按平台依次错峰执行，不必等到第一个固定时间或随机间隔。",
+    "default": true
+  },
+  "startup_delay_seconds": {
+    "description": "启动首次执行延迟（秒）",
+    "type": "int",
+    "hint": "第一个平台等待该秒数，后续平台每个再错开10秒。",
+    "default": 15
+  },
   "history_limit": {
     "description": "每个平台最多保留的已发送记录数",
     "type": "int",
